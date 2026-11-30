@@ -97,8 +97,14 @@ export default function App() {
     }
   };
 
-  const handleToggleModerateHide = async (noteId, currentHidden) => {
+  const handleToggleModerateHide = async (rawNoteId, currentHidden) => {
     if (!token) return;
+    const noteId = Number.parseInt(String(rawNoteId), 10);
+    if (!Number.isInteger(noteId) || noteId <= 0) {
+      setErrorMessage('Invalid note identifier.');
+      return;
+    }
+
     const newHidden = !currentHidden;
     const confirmMsg = newHidden
       ? 'MODERATOR: Are you sure you want to hide this note from the community feed?'
@@ -178,11 +184,12 @@ export default function App() {
 
   const fetchNotes = async (authToken, search = '', brand = '') => {
     try {
-      const params = new URLSearchParams();
-      if (search) params.append('q', search);
-      if (brand && brand !== 'All') params.append('brand', brand);
+      const cleanSearch = String(search).slice(0, 100).trim();
+      const targetUrl = new URL('/api/notes', window.location.origin);
+      if (cleanSearch) targetUrl.searchParams.set('q', cleanSearch);
+      if (brand && brand !== 'All') targetUrl.searchParams.set('brand', String(brand).slice(0, 50));
 
-      const res = await fetch(`/api/notes?${params.toString()}`, {
+      const res = await fetch(targetUrl.pathname + targetUrl.search, {
         headers: { 'Authorization': `Bearer ${authToken}` },
       });
       if (res.ok) {
@@ -403,11 +410,17 @@ export default function App() {
   };
 
   const handleToggleShare = async (note) => {
+    const noteId = Number.parseInt(String(note?.id), 10);
+    if (!Number.isInteger(noteId) || noteId <= 0) {
+      setErrorMessage('Invalid note identifier.');
+      return;
+    }
+
     setErrorMessage('');
     setSuccessMessage('');
 
     try {
-      const response = await fetch(`/api/notes/${encodeURIComponent(note.id)}/share`, {
+      const response = await fetch(`/api/notes/${noteId}/share`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -429,7 +442,13 @@ export default function App() {
     }
   };
 
-  const handleDeleteNote = async (noteId) => {
+  const handleDeleteNote = async (rawNoteId) => {
+    const noteId = Number.parseInt(String(rawNoteId), 10);
+    if (!Number.isInteger(noteId) || noteId <= 0) {
+      setErrorMessage('Invalid note identifier.');
+      return;
+    }
+
     if (!window.confirm('Are you sure you want to delete this note? This cannot be undone.')) {
       return;
     }
@@ -438,7 +457,7 @@ export default function App() {
     setSuccessMessage('');
 
     try {
-      const response = await fetch(`/api/notes/${encodeURIComponent(noteId)}`, {
+      const response = await fetch(`/api/notes/${noteId}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -459,7 +478,13 @@ export default function App() {
     }
   };
 
-  const handleModeratorRemove = async (noteId) => {
+  const handleModeratorRemove = async (rawNoteId) => {
+    const noteId = Number.parseInt(String(rawNoteId), 10);
+    if (!Number.isInteger(noteId) || noteId <= 0) {
+      setErrorMessage('Invalid note identifier.');
+      return;
+    }
+
     if (!window.confirm('MODERATOR: Are you sure you want to remove this note from the feed?')) {
       return;
     }
